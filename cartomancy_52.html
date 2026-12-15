@@ -1,0 +1,1670 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cartomancy 52 — เกมฝึกจำความหมายไพ่ป๊อก</title>
+
+  <!-- Google Fonts: Prompt สำหรับภาษาไทยที่อ่านง่าย และ Cinzel สำหรับตัวอักษรหน้าไพ่ -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Prompt', 'sans-serif'],
+            serif: ['Cinzel', 'serif'],
+          },
+          colors: {
+            velvet: {
+              950: '#060a14',
+              900: '#0b1221',
+              800: '#111c33',
+              700: '#192847',
+            },
+            emeraldLux: {
+              900: '#062c22',
+              800: '#0a4233',
+              600: '#10b981',
+            },
+            gold: {
+              300: '#fde68a',
+              400: '#fbbf24',
+              500: '#d4af37',
+              600: '#b48a1e',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* พื้นหลังสไตล์โต๊ะไพ่กำมะหยี่หรูหรา */
+    body {
+      background-color: #060a14;
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(16, 185, 129, 0.14) 0%, transparent 45%),
+        radial-gradient(circle at 85% 20%, rgba(212, 175, 55, 0.10) 0%, transparent 40%),
+        radial-gradient(circle at 50% 100%, rgba(15, 35, 66, 0.65) 0%, transparent 60%);
+      background-attachment: fixed;
+      color: #f1f5f9;
+      font-family: 'Prompt', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* เอฟเฟกต์กรอบทองและกระจกฝ้า */
+    .glass-panel {
+      background: rgba(15, 24, 44, 0.78);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(212, 175, 55, 0.22);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    .gold-gradient-text {
+      background: linear-gradient(135deg, #fef08a 0%, #d4af37 50%, #f59e0b 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    /* สไตล์ไพ่ป๊อกเสมือนจริง */
+    .playing-card {
+      background: linear-gradient(145deg, #ffffff 0%, #f8f5ec 100%);
+      border: 2px solid #e5d5a7;
+      box-shadow:
+        0 14px 28px rgba(0, 0, 0, 0.55),
+        inset 0 0 0 4px rgba(212, 175, 55, 0.12);
+      position: relative;
+      user-select: none;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .playing-card-red {
+      color: #dc2626;
+    }
+
+    .playing-card-black {
+      color: #111827;
+    }
+
+    /* 3D Flip สำหรับโหมด Flashcard */
+    .perspective-1000 {
+      perspective: 1200px;
+    }
+
+    .flip-card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+
+    .flip-card-inner.is-flipped {
+      transform: rotateY(180deg);
+    }
+
+    .flip-card-front,
+    .flip-card-back {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 1.25rem;
+    }
+
+    .flip-card-back {
+      transform: rotateY(180deg);
+      background: linear-gradient(155deg, #0d2622 0%, #0b1324 100%);
+      border: 2px solid rgba(212, 175, 55, 0.55);
+      box-shadow: 0 18px 36px rgba(0, 0, 0, 0.6);
+    }
+
+    /* แอนิเมชันปุ่มและการตอบคำถาม */
+    @keyframes popIn {
+      0% { transform: scale(0.92); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .animate-pop {
+      animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+
+    .animate-shake {
+      animation: shake 0.3s ease-in-out;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b1221;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(212, 175, 55, 0.35);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(212, 175, 55, 0.6);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================== HEADER ==================== -->
+  <header class="sticky top-0 z-30 glass-panel border-b border-gold-500/25">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <!-- โลโก้และชื่อแอป -->
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-800 to-velvet-900 border border-gold-500/50 flex items-center justify-center shadow-lg text-lg">
+            <span class="text-gold-400">♠</span><span class="text-red-500 -ml-1">♥</span>
+          </div>
+          <div>
+            <h1 class="text-lg sm:text-xl font-bold tracking-wide gold-gradient-text leading-tight">
+              Cartomancy 52
+            </h1>
+            <p class="text-xs text-slate-400">เกมฝึกจำความหมายไพ่ป๊อกด้วยระบบ Matrix</p>
+          </div>
+        </div>
+
+        <!-- ปุ่มควบคุมบนมือถือ -->
+        <div class="flex items-center gap-2 sm:hidden">
+          <button id="soundToggleMobile" onclick="toggleSound()" class="p-2 rounded-xl bg-velvet-800/80 border border-gold-500/20 text-slate-300 hover:text-gold-400 transition" title="เปิด/ปิดเสียง">
+            🔊
+          </button>
+          <button onclick="openResetModal()" class="p-2 rounded-xl bg-velvet-800/80 border border-red-500/30 text-red-300 hover:bg-red-900/40 transition text-xs font-medium">
+            รีเซ็ต
+          </button>
+        </div>
+      </div>
+
+      <!-- แถบความคืบหน้า Mastery Progress + ปุ่มเดสก์ท็อป -->
+      <div class="flex items-center gap-4">
+        <div class="flex-1 sm:w-56">
+          <div class="flex items-center justify-between text-xs mb-1">
+            <span class="text-slate-300 font-medium">ความเชี่ยวชาญ (Mastery)</span>
+            <span id="masteryText" class="text-gold-400 font-semibold">0 / 52 ใบ (0%)</span>
+          </div>
+          <div class="w-full h-2.5 bg-velvet-950 rounded-full overflow-hidden border border-gold-500/20">
+            <div id="masteryBar" class="h-full bg-gradient-to-r from-emerald-500 via-gold-400 to-gold-500 transition-all duration-500 rounded-full" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="hidden sm:flex items-center gap-2">
+          <button id="soundToggleDesktop" onclick="toggleSound()" class="px-3 py-2 rounded-xl bg-velvet-800/80 border border-gold-500/20 text-slate-300 hover:text-gold-400 transition text-sm" title="เปิด/ปิดเสียงเอฟเฟกต์">
+            🔊
+          </button>
+          <button onclick="openResetModal()" class="px-3 py-2 rounded-xl bg-velvet-800/80 border border-red-500/30 text-red-300 hover:bg-red-950/60 transition text-xs font-medium">
+            รีเซ็ตสถิติ
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- แถบนำทาง 4 โหมดหลัก -->
+    <nav class="max-w-6xl mx-auto px-4 pb-2.5 pt-1">
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <button onclick="switchTab('quiz')" id="tab-quiz" class="tab-btn px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium transition flex items-center justify-center gap-1.5 border">
+          <span>🎯</span> <span>ทายไพ่ 52 ใบ</span>
+        </button>
+        <button onclick="switchTab('flashcard')" id="tab-flashcard" class="tab-btn px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium transition flex items-center justify-center gap-1.5 border">
+          <span>🃏</span> <span>การ์ดทบทวน 3D</span>
+        </button>
+        <button onclick="switchTab('matrix-combo')" id="tab-matrix-combo" class="tab-btn px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium transition flex items-center justify-center gap-1.5 border">
+          <span>✨</span> <span>พื้นฐาน & ผสมไพ่</span>
+        </button>
+        <button onclick="switchTab('library')" id="tab-library" class="tab-btn px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium transition flex items-center justify-center gap-1.5 border">
+          <span>📖</span> <span>คลังไพ่ Matrix</span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6">
+
+    <!-- ========================================================= -->
+    <!-- TAB 1: โหมดทายไพ่ 52 ใบ (QUIZ CHALLENGE)                   -->
+    <!-- ========================================================= -->
+    <section id="view-quiz" class="space-y-5 animate-pop">
+      <!-- แถบสลับโหมดทาย (หน้าไพ่ -> ความหมาย / ความหมาย -> ทายเลข & ทายดอก) -->
+      <div class="glass-panel rounded-2xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <span class="text-xs text-slate-400 font-medium px-1">รูปแบบการทาย:</span>
+        <div class="grid grid-cols-2 gap-2 flex-1 sm:max-w-md">
+          <button onclick="setQuizDirection('card-to-meaning')" id="dir-card-to-meaning" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition flex items-center justify-center gap-1.5">
+            <span>🃏</span> <span>หน้าไพ่ → ความหมาย</span>
+          </button>
+          <button onclick="setQuizDirection('meaning-to-card')" id="dir-meaning-to-card" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition flex items-center justify-center gap-1.5">
+            <span>🔍</span> <span>ความหมาย → ทายเลข & ดอก</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- แถบตัวกรองดอกไพ่ & สถิติ -->
+      <div class="glass-panel rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs text-slate-400 mr-1">กรองดอกไพ่:</span>
+          <button onclick="setQuizFilter('ALL')" data-qfilter="ALL" class="q-filter-btn px-3 py-1.5 rounded-xl text-xs font-medium border transition">ทั้งหมด (52)</button>
+          <button onclick="setQuizFilter('H')" data-qfilter="H" class="q-filter-btn px-3 py-1.5 rounded-xl text-xs font-medium border transition">♥ โพแดง</button>
+          <button onclick="setQuizFilter('S')" data-qfilter="S" class="q-filter-btn px-3 py-1.5 rounded-xl text-xs font-medium border transition">♠ โพดำ</button>
+          <button onclick="setQuizFilter('C')" data-qfilter="C" class="q-filter-btn px-3 py-1.5 rounded-xl text-xs font-medium border transition">♣ ดอกจิก</button>
+          <button onclick="setQuizFilter('D')" data-qfilter="D" class="q-filter-btn px-3 py-1.5 rounded-xl text-xs font-medium border transition">♦ ข้าวหลามตัด</button>
+        </div>
+
+        <div class="flex items-center gap-3 self-end lg:self-auto">
+          <div class="px-3.5 py-1.5 rounded-xl bg-velvet-950/80 border border-gold-500/20 text-xs flex items-center gap-2">
+            <span class="text-slate-400">คะแนน:</span>
+            <span id="quizScore" class="text-gold-400 font-bold text-sm">0</span>
+          </div>
+          <div class="px-3.5 py-1.5 rounded-xl bg-velvet-950/80 border border-emerald-500/25 text-xs flex items-center gap-2">
+            <span class="text-slate-400">ต่อเนื่อง:</span>
+            <span id="quizStreak" class="text-emerald-400 font-bold text-sm">0 🔥</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- พื้นที่เล่น Quiz (โหมดปกติ: หน้าไพ่ -> ความหมาย) -->
+      <div id="quizCardToMeaningPanel" class="glass-panel rounded-3xl p-5 sm:p-8">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+          <!-- ซ้าย: ไพ่ที่ต้องทาย + ปุ่มใบ้ Matrix -->
+          <div class="md:col-span-5 flex flex-col items-center">
+            <div id="quizCardSlot" class="mb-4">
+              <!-- แสดงไพ่จาก JS -->
+            </div>
+
+            <div class="flex items-center gap-2 mb-3">
+              <span id="quizMasteredBadge" class="hidden px-2.5 py-1 rounded-full bg-emerald-900/70 border border-emerald-500/40 text-emerald-300 text-xs font-medium">
+                ✅ จำไพ่ใบนี้ได้แล้ว
+              </span>
+            </div>
+
+            <button id="matrixHintBtn" onclick="toggleMatrixHint()" class="w-full max-w-xs px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500/20 to-gold-500/20 hover:from-amber-500/30 hover:to-gold-500/30 border border-gold-500/45 text-gold-300 text-sm font-medium transition flex items-center justify-center gap-2 shadow-md">
+              <span>💡</span> <span>ใบ้ด้วย Matrix (แกน X + แกน Y)</span>
+            </button>
+
+            <!-- กล่องคำใบ้ Matrix -->
+            <div id="matrixHintBox" class="hidden mt-3 w-full max-w-xs p-3.5 rounded-xl bg-velvet-950/90 border border-gold-500/35 text-xs space-y-2 animate-pop">
+              <div class="flex items-start gap-2">
+                <span class="px-1.5 py-0.5 rounded bg-emerald-900/80 text-emerald-300 font-semibold shrink-0">แกน X</span>
+                <p id="hintAxisX" class="text-slate-200 leading-relaxed"></p>
+              </div>
+              <div class="flex items-start gap-2">
+                <span class="px-1.5 py-0.5 rounded bg-amber-900/80 text-amber-300 font-semibold shrink-0">แกน Y</span>
+                <p id="hintAxisY" class="text-slate-200 leading-relaxed"></p>
+              </div>
+            </div>
+          </div>
+
+          <!-- ขวา: ตัวเลือก 4 ข้อ -->
+          <div class="md:col-span-7 flex flex-col justify-center">
+            <div class="mb-4">
+              <span class="text-xs uppercase tracking-wider text-gold-400 font-semibold">Quiz Challenge</span>
+              <h2 class="text-lg sm:text-xl font-semibold text-white mt-0.5">ไพ่ใบนี้มีความหมายว่าอย่างไร?</h2>
+            </div>
+
+            <div id="quizOptions" class="space-y-3">
+              <!-- ตัวเลือก 4 ข้อสร้างจาก JS -->
+            </div>
+
+            <!-- ผลลัพธ์และปุ่มข้อถัดไป -->
+            <div id="quizFeedback" class="hidden mt-5 p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-pop">
+              <div id="quizFeedbackText" class="text-sm font-medium"></div>
+              <button onclick="nextQuizQuestion()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-gold-500 to-amber-500 hover:from-gold-400 hover:to-amber-400 text-velvet-950 font-semibold text-sm transition shadow-lg shrink-0">
+                ไพ่ใบถัดไป →
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- พื้นที่เล่น Reverse Quiz (โหมดใหม่: ความหมาย -> ทายเลข & ทายดอก) -->
+      <div id="quizMeaningToCardPanel" class="hidden glass-panel rounded-3xl p-5 sm:p-8">
+        <div class="max-w-3xl mx-auto space-y-6">
+          <!-- กล่องโจทย์ความหมายโดยละเอียด -->
+          <div class="p-5 sm:p-6 rounded-2xl bg-velvet-950/90 border border-gold-500/35 text-center relative overflow-hidden">
+            <span class="text-xs uppercase tracking-wider text-gold-400 font-semibold">Reverse Quiz • ทายเลข & ทายดอก</span>
+            <p class="text-xs text-slate-400 mt-1">อ่านความหมายด้านล่าง แล้ววิเคราะห์จาก Matrix ว่าเป็นไพ่ดอกใดและเลขใด</p>
+            <h2 id="revMeaningPrompt" class="text-lg sm:text-2xl font-semibold text-white mt-3 leading-relaxed"></h2>
+          </div>
+
+          <!-- ส่วนเลือกคำตอบ: Step 1 เลือกดอกไพ่ & Step 2 เลือกตัวเลข -->
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
+            <!-- ซ้าย: ปุ่มเลือกดอกไพ่ + ตัวเลข -->
+            <div class="md:col-span-8 space-y-5">
+              <!-- Step 1: เลือกดอกไพ่ (แกน X) -->
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <label class="text-xs sm:text-sm font-semibold text-emerald-400">1. เลือกดอกไพ่ (แกน X — เรื่องหลัก)</label>
+                  <span id="revSelectedSuitLabel" class="text-xs text-slate-400">ยังไม่เลือก</span>
+                </div>
+                <div id="revSuitGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                  <!-- ปุ่ม 4 ดอกสร้างจาก JS -->
+                </div>
+              </div>
+
+              <!-- Step 2: เลือกตัวเลข (แกน Y) -->
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <label class="text-xs sm:text-sm font-semibold text-amber-300">2. เลือกตัวเลข / หน้าไพ่ (แกน Y — ลักษณะเหตุการณ์)</label>
+                  <span id="revSelectedRankLabel" class="text-xs text-slate-400">ยังไม่เลือก</span>
+                </div>
+                <div id="revRankGrid" class="grid grid-cols-5 sm:grid-cols-7 gap-2">
+                  <!-- ปุ่ม A - K สร้างจาก JS -->
+                </div>
+              </div>
+            </div>
+
+            <!-- ขวา: พรีวิวไพ่ที่เลือก & ปุ่มยืนยันคำตอบ -->
+            <div class="md:col-span-4 flex flex-col items-center justify-center p-4 rounded-2xl bg-velvet-950/75 border border-gold-500/20">
+              <span class="text-xs text-slate-400 mb-3">ไพ่ที่คุณเลือก</span>
+              <div id="revCardPreviewSlot" class="mb-4">
+                <!-- แสดงไพ่จำลองตามที่ผู้เล่นกดเลือก -->
+              </div>
+              <button id="revSubmitBtn" onclick="submitReverseQuiz()" disabled class="w-full py-3 rounded-xl font-semibold text-sm transition shadow-lg disabled:opacity-40 disabled:cursor-not-allowed bg-gradient-to-r from-gold-500 to-amber-500 hover:from-gold-400 hover:to-amber-400 text-velvet-950">
+                ยืนยันคำตอบ
+              </button>
+            </div>
+          </div>
+
+          <!-- กล่องเฉลยและสูตรคิดตาม Matrix สำหรับ Reverse Quiz -->
+          <div id="revFeedback" class="hidden p-5 rounded-2xl border space-y-4 animate-pop">
+            <div class="flex flex-col sm:flex-row items-center gap-5">
+              <div id="revRevealCardSlot" class="shrink-0"></div>
+              <div class="flex-1 text-center sm:text-left space-y-2">
+                <div id="revFeedbackTitle" class="text-base sm:text-lg font-bold"></div>
+                <p id="revFeedbackDetail" class="text-sm text-slate-200"></p>
+                <div class="p-3.5 rounded-xl bg-velvet-950/85 border border-gold-500/30 text-xs space-y-1.5 text-left">
+                  <p class="text-gold-400 font-semibold uppercase tracking-wider">วิธีคิดตามระบบ Matrix:</p>
+                  <p id="revMatrixX" class="text-slate-200"></p>
+                  <p id="revMatrixY" class="text-slate-300"></p>
+                </div>
+              </div>
+            </div>
+            <div class="flex justify-end pt-1">
+              <button onclick="nextQuizQuestion()" class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-gradient-to-r from-gold-500 to-amber-500 hover:from-gold-400 hover:to-amber-400 text-velvet-950 font-semibold text-sm transition shadow-lg">
+                ข้อถัดไป →
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 2: โหมดการ์ดทบทวน 3D (FLASHCARD 3D)                  -->
+    <!-- ========================================================= -->
+    <section id="view-flashcard" class="hidden space-y-5 animate-pop">
+      <!-- แถบควบคุม Flashcard -->
+      <div class="glass-panel rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs text-slate-400 mr-1">เลือกชุดไพ่:</span>
+          <button onclick="setFlashFilter('ALL')" data-ffilter="ALL" class="f-filter-btn px-3 py-1.5 rounded-xl text-xs font-medium border transition">ทั้งหมด (52)</button>
+          <button onclick="setFlashFilter('H')" data-ffilter="H" class="f-filter-btn px-3 py-1.5 rounded-xl text-xs font-medium border transition">♥ โพแดง</button>
+          <button onclick="setFlashFilter('S')" data-ffilter="S" class="f-filter-btn px-3 py-1.5 rounded-xl text-xs font-medium border transition">♠ โพดำ</button>
+          <button onclick="setFlashFilter('C')" data-ffilter="C" class="f-filter-btn px-3 py-1.5 rounded-xl text-xs font-medium border transition">♣ ดอกจิก</button>
+          <button onclick="setFlashFilter('D')" data-ffilter="D" class="f-filter-btn px-3 py-1.5 rounded-xl text-xs font-medium border transition">♦ ข้าวหลามตัด</button>
+        </div>
+
+        <div class="flex items-center justify-between sm:justify-end gap-3">
+          <span id="flashQueueInfo" class="text-xs text-slate-300 bg-velvet-950/80 px-3 py-1.5 rounded-xl border border-gold-500/20">
+            เหลือในคิว: 52 ใบ
+          </span>
+          <button onclick="shuffleFlashDeck()" class="px-3.5 py-1.5 rounded-xl bg-velvet-800 hover:bg-velvet-700 border border-gold-500/30 text-gold-300 text-xs font-medium transition">
+            🔀 สับไพ่ใหม่
+          </button>
+        </div>
+      </div>
+
+      <!-- พื้นที่การ์ด 3D -->
+      <div class="flex flex-col items-center justify-center py-2">
+        <div id="flashcardContainer" onclick="flipFlashcard()" class="perspective-1000 w-72 h-[410px] sm:w-80 sm:h-[440px] cursor-pointer">
+          <div id="flashcardInner" class="flip-card-inner">
+            <!-- ด้านหน้าไพ่ -->
+            <div class="flip-card-front playing-card p-5 flex flex-col justify-between">
+              <div id="fcFrontTop" class="flex justify-between items-start"></div>
+              <div id="fcFrontCenter" class="flex flex-col items-center justify-center my-auto"></div>
+              <div class="flex items-end justify-between">
+                <span class="text-xs text-slate-400 font-medium">แตะเพื่อพลิกดูความหมาย</span>
+                <div id="fcFrontBottom" class="rotate-180"></div>
+              </div>
+            </div>
+
+            <!-- ด้านหลังไพ่ (เฉลย + สูตร Matrix) -->
+            <div class="flip-card-back p-6 flex flex-col justify-between text-center">
+              <div>
+                <span id="fcBackBadge" class="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-gold-500/20 text-gold-300 border border-gold-500/40">
+                  ความหมายไพ่
+                </span>
+                <h3 id="fcBackTitle" class="text-2xl font-bold text-white mt-3"></h3>
+                <p id="fcBackElement" class="text-xs text-emerald-400 mt-0.5"></p>
+              </div>
+
+              <div class="my-auto py-3 px-2">
+                <p id="fcBackMeaning" class="text-base sm:text-lg font-medium text-gold-200 leading-relaxed"></p>
+              </div>
+
+              <div class="p-3 rounded-xl bg-velvet-950/90 border border-gold-500/25 text-left text-xs space-y-1.5">
+                <p class="text-gold-400 font-semibold">สูตรจำ Matrix:</p>
+                <p id="fcBackMatrixX" class="text-slate-300"></p>
+                <p id="fcBackMatrixY" class="text-slate-300"></p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ข้อความเมื่อทบทวนครบทั้งกอง -->
+        <div id="flashCompleteBox" class="hidden glass-panel rounded-3xl p-8 text-center max-w-md w-full animate-pop">
+          <div class="text-5xl mb-3">🏆</div>
+          <h3 class="text-xl font-bold gold-gradient-text">ทบทวนครบทั้งกองแล้ว!</h3>
+          <p class="text-sm text-slate-300 mt-2">คุณได้ทบทวนไพ่ในหมวดนี้ครบทุกใบแล้ว ต้องการเริ่มรอบใหม่หรือไม่?</p>
+          <button onclick="resetFlashDeck()" class="mt-5 px-6 py-2.5 rounded-xl bg-gradient-to-r from-gold-500 to-amber-500 text-velvet-950 font-semibold text-sm shadow-lg hover:brightness-110 transition">
+            เริ่มทบทวนรอบใหม่
+          </button>
+        </div>
+
+        <!-- ปุ่มประเมินความจำ -->
+        <div id="flashActionBtns" class="mt-6 grid grid-cols-2 gap-3 w-full max-w-sm">
+          <button onclick="handleFlashAction(false)" class="py-3 px-4 rounded-2xl bg-velvet-800/90 hover:bg-amber-950/70 border border-amber-500/35 text-amber-300 font-medium text-sm transition flex items-center justify-center gap-2">
+            <span>🔄</span> <span>ทบทวนอีกครั้ง</span>
+          </button>
+          <button onclick="handleFlashAction(true)" class="py-3 px-4 rounded-2xl bg-emerald-900/80 hover:bg-emerald-800 border border-emerald-400/50 text-emerald-200 font-semibold text-sm transition flex items-center justify-center gap-2 shadow-lg">
+            <span>✅</span> <span>จำได้แล้ว</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 3: โหมดพื้นฐาน & ผสมไพ่ (MATRIX & COMBO)               -->
+    <!-- ========================================================= -->
+    <section id="view-matrix-combo" class="hidden space-y-5 animate-pop">
+      <!-- เลือกโหมดย่อย -->
+      <div class="glass-panel rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex flex-wrap gap-2">
+          <button onclick="setSubMode('suits')" id="sub-suits" class="sub-mode-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium border transition">
+            🌊 ทายดอกไพ่ & ธาตุ (4 ดอก)
+          </button>
+          <button onclick="setSubMode('ranks')" id="sub-ranks" class="sub-mode-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium border transition">
+            🔢 แก่นตัวเลข (A – K)
+          </button>
+          <button onclick="setSubMode('combos')" id="sub-combos" class="sub-mode-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium border transition">
+            💞 ผสมไพ่คู่ (12 คู่ตัวอย่าง)
+          </button>
+        </div>
+        <div class="text-xs text-slate-400">
+          คะแนนโหมดนี้: <span id="subScore" class="text-gold-400 font-bold text-sm">0</span>
+        </div>
+      </div>
+
+      <!-- พื้นที่เล่นโหมดย่อย -->
+      <div class="glass-panel rounded-3xl p-5 sm:p-8">
+        <div class="max-w-2xl mx-auto">
+          <div id="subVisualArea" class="flex items-center justify-center gap-4 mb-6">
+            <!-- แสดงสัญลักษณ์ดอก / ตัวเลข / ไพ่คู่ -->
+          </div>
+
+          <h2 id="subQuestionText" class="text-center text-lg sm:text-xl font-semibold text-white mb-6"></h2>
+
+          <div id="subOptions" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- ตัวเลือก 4 ข้อ -->
+          </div>
+
+          <div id="subFeedback" class="hidden mt-5 p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-pop">
+            <div id="subFeedbackText" class="text-sm font-medium"></div>
+            <button onclick="nextSubQuestion()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-gold-500 to-amber-500 text-velvet-950 font-semibold text-sm transition shadow-lg shrink-0">
+              ข้อถัดไป →
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 4: คลังไพ่ MATRIX (ตารางทบทวน)                        -->
+    <!-- ========================================================= -->
+    <section id="view-library" class="hidden space-y-6 animate-pop">
+      <!-- 1. ตารางสรุป 4 ดอก -->
+      <div class="glass-panel rounded-3xl p-5 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-lg font-bold gold-gradient-text">1. สรุปภาพรวมดอกไพ่ทั้ง 4 (แกน X)</h2>
+            <p class="text-xs text-slate-400">ทำความเข้าใจธาตุ เรื่องหลัก จุดแข็ง และด้านที่ควรระวังของแต่ละดอก</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="suitSummaryGrid">
+          <!-- สร้างจาก JS -->
+        </div>
+      </div>
+
+      <!-- 2. ตาราง Matrix 13 ตัวเลข × 4 ดอก -->
+      <div class="glass-panel rounded-3xl p-5 sm:p-6">
+        <div class="mb-4">
+          <h2 class="text-lg font-bold gold-gradient-text">2. ตาราง Matrix 52 ใบ (แกน X ดอกไพ่ × แกน Y ตัวเลข)</h2>
+          <p class="text-xs text-slate-400">คลิกที่ไพ่แต่ละใบเพื่อดูความหมายเต็มและสูตรเชื่อมโยง • สัญลักษณ์ ✅ คือไพ่ที่คุณจำได้แล้ว</p>
+        </div>
+
+        <div class="overflow-x-auto pb-2">
+          <table class="w-full min-w-[680px] border-separate border-spacing-1.5 text-left">
+            <thead>
+              <tr class="text-xs text-slate-300">
+                <th class="p-2.5 rounded-xl bg-velvet-950/90 border border-gold-500/20 w-44">ตัวเลข (แกน Y)</th>
+                <th class="p-2.5 rounded-xl bg-red-950/50 border border-red-500/30 text-center text-red-300 font-semibold">♥ โพแดง (ความรัก)</th>
+                <th class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-500/30 text-center text-slate-200 font-semibold">♠ โพดำ (อุปสรรค)</th>
+                <th class="p-2.5 rounded-xl bg-emerald-950/50 border border-emerald-500/30 text-center text-emerald-300 font-semibold">♣ ดอกจิก (การงาน)</th>
+                <th class="p-2.5 rounded-xl bg-amber-950/50 border border-amber-500/30 text-center text-amber-300 font-semibold">♦ ข้าวหลามตัด (การเงิน)</th>
+              </tr>
+            </thead>
+            <tbody id="matrixTableBody">
+              <!-- สร้างจาก JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 3. หมายเหตุสำคัญและข้อควรระวัง -->
+      <div class="glass-panel rounded-3xl p-5 sm:p-6 border-gold-500/30">
+        <h3 class="text-base font-bold text-gold-400 mb-3 flex items-center gap-2">
+          <span>📌</span> <span>หมายเหตุสำคัญและข้อควรระวังในการตีความ</span>
+        </h3>
+        <ul class="space-y-2.5 text-xs sm:text-sm text-slate-300 leading-relaxed list-disc list-inside">
+          <li><strong class="text-white">ระบบธาตุ:</strong> การจับคู่ดอกไพ่กับธาตุเป็นระบบตีความที่ใช้กันในบางแนวทาง ไม่ใช่มาตรฐานเดียวของ Cartomancy ทุกสำนัก</li>
+          <li><strong class="text-white">ไพ่บุคคล (J, Q, K):</strong> ความหมายของ J, Q, K อาจแทนบุคคลโดยไม่จำกัดเพศในบางสำนัก</li>
+          <li><strong class="text-amber-300">ข้อควรระวังไพ่โพดำ (♠):</strong> ไพ่โพดำไม่ได้หมายถึงเรื่องร้ายเสมอไป บางครั้งหมายถึงการตัดสินใจที่จำเป็นเพื่อให้ชีวิตดีขึ้น</li>
+          <li><strong class="text-white">ชุดความหมายทั้ง 52 ใบ:</strong> ความหมายทั้ง 52 ใบข้างต้นเป็นชุดความหมายสำหรับใช้เรียนรู้และฝึกตีความ ไม่ใช่พจนานุกรมมาตรฐานที่ทุกตำราจะตรงกันทั้งหมด</li>
+        </ul>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODAL: ดูรายละเอียดไพ่ในคลัง ==================== -->
+  <div id="cardDetailModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeCardModal(event)">
+    <div class="glass-panel rounded-3xl max-w-md w-full p-6 border border-gold-500/40 relative animate-pop" onclick="event.stopPropagation()">
+      <button onclick="closeCardModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-velvet-800 text-slate-300 hover:text-white flex items-center justify-center">✕</button>
+
+      <div class="flex flex-col items-center text-center">
+        <div id="modalCardVisual" class="mb-4"></div>
+        <h3 id="modalCardTitle" class="text-xl font-bold gold-gradient-text"></h3>
+        <p id="modalCardMeaning" class="text-base text-white font-medium mt-2 leading-relaxed"></p>
+
+        <div class="w-full mt-4 p-3.5 rounded-2xl bg-velvet-950/90 border border-gold-500/25 text-left space-y-1.5 text-xs">
+          <p class="text-gold-400 font-semibold">สูตรเชื่อมโยง Matrix:</p>
+          <p id="modalAxisX" class="text-slate-200"></p>
+          <p id="modalAxisY" class="text-slate-300"></p>
+        </div>
+
+        <button id="modalMasterToggleBtn" onclick="toggleModalCardMastered()" class="mt-5 w-full py-2.5 rounded-xl font-semibold text-sm transition border">
+          <!-- สร้างจาก JS -->
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ยืนยันการรีเซ็ตสถิติ ==================== -->
+  <div id="resetModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeResetModal(event)">
+    <div class="glass-panel rounded-3xl max-w-sm w-full p-6 border border-red-500/40 text-center animate-pop" onclick="event.stopPropagation()">
+      <div class="text-4xl mb-2">⚠️</div>
+      <h3 class="text-lg font-bold text-white">ยืนยันการรีเซ็ตสถิติ?</h3>
+      <p class="text-xs text-slate-300 mt-2 leading-relaxed">
+        ข้อมูลไพ่ที่จำได้แล้ว (Mastery) คะแนน และสถิติต่อเนื่องทั้งหมดจะถูกล้างกลับเป็น 0 คุณต้องการดำเนินการต่อหรือไม่?
+      </p>
+      <div class="mt-5 grid grid-cols-2 gap-3">
+        <button onclick="closeResetModal()" class="py-2.5 rounded-xl bg-velvet-800 hover:bg-velvet-700 text-slate-200 text-sm font-medium transition">
+          ยกเลิก
+        </button>
+        <button onclick="confirmResetStats()" class="py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-sm font-semibold transition">
+          รีเซ็ตทั้งหมด
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== JAVASCRIPT ==================== -->
+  <script>
+    /* =========================================================================
+       1. ข้อมูลต้นฉบับ Cartomancy 52 ใบ (ตรงตามข้อมูลที่กำหนดทุกประการ)
+       ========================================================================= */
+    const SUITS = {
+      H: {
+        id: 'H',
+        symbol: '♥',
+        en: 'HEARTS',
+        th: 'โพแดง',
+        colorClass: 'playing-card-red',
+        element: 'ธาตุน้ำ',
+        topic: 'ความรัก',
+        meaning: 'ความรัก อารมณ์ ครอบครัว ความสุข ความสัมพันธ์',
+        strength: 'ความสุข ความสัมพันธ์',
+        caution: 'ความรู้สึก ความคาดหวัง',
+        badgeBg: 'bg-red-950/60 border-red-500/35 text-red-300'
+      },
+      S: {
+        id: 'S',
+        symbol: '♠',
+        en: 'SPADES',
+        th: 'โพดำ',
+        colorClass: 'playing-card-black',
+        element: 'ธาตุลม',
+        topic: 'อุปสรรค',
+        meaning: 'ปัญหา ความคิด ความกังวล การเปลี่ยนแปลง',
+        strength: 'การเปลี่ยนแปลง การตัดสินใจ',
+        caution: 'ความเครียด ความขัดแย้ง',
+        badgeBg: 'bg-slate-800/80 border-slate-500/40 text-slate-200'
+      },
+      C: {
+        id: 'C',
+        symbol: '♣',
+        en: 'CLUBS',
+        th: 'ดอกจิก',
+        colorClass: 'playing-card-black',
+        element: 'ธาตุไฟ',
+        topic: 'การงาน',
+        meaning: 'งาน ความพยายาม การเรียนรู้ การแข่งขัน',
+        strength: 'ความก้าวหน้า ความสามารถ',
+        caution: 'ภาระงาน การแข่งขัน',
+        badgeBg: 'bg-emerald-950/60 border-emerald-500/35 text-emerald-300'
+      },
+      D: {
+        id: 'D',
+        symbol: '♦',
+        en: 'DIAMONDS',
+        th: 'ข้าวหลามตัด',
+        colorClass: 'playing-card-red',
+        element: 'ธาตุดิน',
+        topic: 'การเงิน',
+        meaning: 'เงิน ทรัพย์สิน ธุรกิจ โอกาส ผลประโยชน์',
+        strength: 'ทรัพย์สิน โอกาส',
+        caution: 'รายจ่าย ความเสี่ยง',
+        badgeBg: 'bg-amber-950/60 border-amber-500/35 text-amber-300'
+      }
+    };
+
+    const RANKS = [
+      { id: 'A',  core: 'จุดเริ่มต้น โอกาสใหม่' },
+      { id: '2',  core: 'คู่ ความสมดุล การตัดสินใจ' },
+      { id: '3',  core: 'การเติบโต การสื่อสาร' },
+      { id: '4',  core: 'ความมั่นคง รากฐาน' },
+      { id: '5',  core: 'ความเปลี่ยนแปลง ความขัดแย้ง' },
+      { id: '6',  core: 'การปรับสมดุล การเดินหน้า' },
+      { id: '7',  core: 'การทดสอบ ความไม่แน่นอน' },
+      { id: '8',  core: 'การเคลื่อนไหว ความพยายาม' },
+      { id: '9',  core: 'ความสมบูรณ์ ความคาดหวัง' },
+      { id: '10', core: 'จุดสิ้นสุด ผลลัพธ์' },
+      { id: 'J',  core: 'บุคคล ข่าวสาร การเคลื่อนไหว' },
+      { id: 'Q',  core: 'บุคลิกผู้หญิง ความเข้าใจ อารมณ์' },
+      { id: 'K',  core: 'บุคลิกผู้ชาย อำนาจ ภาวะผู้นำ' }
+    ];
+
+    const RANK_MAP = Object.fromEntries(RANKS.map(r => [r.id, r.core]));
+
+    const CARDS_DATA = [
+      // โพแดง ♥
+      { id: 'AH',  rank: 'A',  suit: 'H', meaning: 'ความรักครั้งใหม่ การเริ่มต้นความสัมพันธ์ ความสุขในบ้าน' },
+      { id: '2H',  rank: '2',  suit: 'H', meaning: 'ความรักที่ตรงกัน ความสัมพันธ์แบบคู่รัก การตกลงใจ' },
+      { id: '3H',  rank: '3',  suit: 'H', meaning: 'ความสุข การสังสรรค์ มิตรภาพ การพบปะ' },
+      { id: '4H',  rank: '4',  suit: 'H', meaning: 'ความสัมพันธ์มั่นคง ครอบครัว ความพึงพอใจ' },
+      { id: '5H',  rank: '5',  suit: 'H', meaning: 'ความผิดหวังทางความรัก ความหึงหวง ความรู้สึกเปลี่ยนแปลง' },
+      { id: '6H',  rank: '6',  suit: 'H', meaning: 'คนรักเก่า ความทรงจำ การกลับมาพบกัน' },
+      { id: '7H',  rank: '7',  suit: 'H', meaning: 'ความฝัน ความคาดหวัง ความลังเลเรื่องความรัก' },
+      { id: '8H',  rank: '8',  suit: 'H', meaning: 'การพบคนใหม่ การนัดพบ การเดินทางเพราะความสัมพันธ์' },
+      { id: '9H',  rank: '9',  suit: 'H', meaning: 'ความสมหวัง ความปรารถนาที่เป็นจริง ความสุขทางใจ' },
+      { id: '10H', rank: '10', suit: 'H', meaning: 'ความสุขสมบูรณ์ ครอบครัว ความสัมพันธ์ระยะยาว' },
+      { id: 'JH',  rank: 'J',  suit: 'H', meaning: 'คนอายุน้อยที่มีความรู้สึกดี ข่าวความรัก การจีบ' },
+      { id: 'QH',  rank: 'Q',  suit: 'H', meaning: 'ผู้หญิงที่อบอุ่น มีเมตตา เข้าอกเข้าใจผู้อื่น' },
+      { id: 'KH',  rank: 'K',  suit: 'H', meaning: 'ผู้ชายที่อ่อนโยน มีวุฒิภาวะ จริงใจ และมีน้ำใจ' },
+
+      // โพดำ ♠
+      { id: 'AS',  rank: 'A',  suit: 'S', meaning: 'การสิ้นสุดครั้งใหญ่ การตัดสินใจเด็ดขาด การเปลี่ยนแปลง' },
+      { id: '2S',  rank: '2',  suit: 'S', meaning: 'ความขัดแย้ง การแยกทาง การตัดสินใจที่ยาก' },
+      { id: '3S',  rank: '3',  suit: 'S', meaning: 'ความเสียใจ ความผิดหวัง การแยกจาก' },
+      { id: '4S',  rank: '4',  suit: 'S', meaning: 'การหยุดพัก ความเหนื่อยล้า การรอคอย' },
+      { id: '5S',  rank: '5',  suit: 'S', meaning: 'การทะเลาะ การแข่งขัน การเอาชนะที่มีต้นทุน' },
+      { id: '6S',  rank: '6',  suit: 'S', meaning: 'การออกจากปัญหา การเดินทาง การเปลี่ยนผ่าน' },
+      { id: '7S',  rank: '7',  suit: 'S', meaning: 'ความลับ การหลีกเลี่ยง การไม่เปิดเผยความจริง' },
+      { id: '8S',  rank: '8',  suit: 'S', meaning: 'ข้อจำกัด ความกดดัน ความรู้สึกติดอยู่กับสถานการณ์' },
+      { id: '9S',  rank: '9',  suit: 'S', meaning: 'ความวิตกกังวล ความกลัว การคิดมาก' },
+      { id: '10S', rank: '10', suit: 'S', meaning: 'จุดจบที่เจ็บปวด การสูญเสีย การปิดฉาก' },
+      { id: 'JS',  rank: 'J',  suit: 'S', meaning: 'บุคคลเจ้าเล่ห์ ข่าวที่ไม่น่าไว้วางใจ ความขัดแย้ง' },
+      { id: 'QS',  rank: 'Q',  suit: 'S', meaning: 'ผู้หญิงเด็ดขาด เป็นอิสระ ผ่านประสบการณ์ยากลำบาก' },
+      { id: 'KS',  rank: 'K',  suit: 'S', meaning: 'ผู้ชายมีอำนาจ เข้มงวด มีเหตุผล หรือมีอิทธิพล' },
+
+      // ดอกจิก ♣
+      { id: 'AC',  rank: 'A',  suit: 'C', meaning: 'โอกาสทางธุรกิจ งานใหม่ การเริ่มต้นโปรเจกต์' },
+      { id: '2C',  rank: '2',  suit: 'C', meaning: 'การร่วมมือ การเจรจา การวางแผน' },
+      { id: '3C',  rank: '3',  suit: 'C', meaning: 'ความก้าวหน้า การขยายงาน การสร้างเครือข่าย' },
+      { id: '4C',  rank: '4',  suit: 'C', meaning: 'ความมั่นคงในการทำงาน ทีมที่ดี โครงสร้างองค์กร' },
+      { id: '5C',  rank: '5',  suit: 'C', meaning: 'การแข่งขัน ความท้าทาย ความขัดแย้งในงาน' },
+      { id: '6C',  rank: '6',  suit: 'C', meaning: 'ความสำเร็จจากความพยายาม การได้รับการยอมรับ' },
+      { id: '7C',  rank: '7',  suit: 'C', meaning: 'การปกป้องผลงาน การต่อสู้เพื่อเป้าหมาย' },
+      { id: '8C',  rank: '8',  suit: 'C', meaning: 'งานเร่งด่วน การสื่อสาร การเดินทางเพื่อธุรกิจ' },
+      { id: '9C',  rank: '9',  suit: 'C', meaning: 'ความอดทน ความมุ่งมั่น ความสำเร็จที่ใกล้เข้ามา' },
+      { id: '10C', rank: '10', suit: 'C', meaning: 'ภาระงานมาก ความสำเร็จทางอาชีพ ความรับผิดชอบ' },
+      { id: 'JC',  rank: 'J',  suit: 'C', meaning: 'เพื่อนร่วมงาน คนรุ่นใหม่ ข่าวเกี่ยวกับงาน' },
+      { id: 'QC',  rank: 'Q',  suit: 'C', meaning: 'ผู้หญิงเก่ง ฉลาด มีความสามารถด้านการจัดการ' },
+      { id: 'KC',  rank: 'K',  suit: 'C', meaning: 'ผู้นำ ผู้บริหาร นักธุรกิจ บุคคลที่มีอำนาจในการตัดสินใจ' },
+
+      // ข้าวหลามตัด ♦
+      { id: 'AD',  rank: 'A',  suit: 'D', meaning: 'เงินก้อนใหม่ โอกาสทางการเงิน เอกสารสำคัญ' },
+      { id: '2D',  rank: '2',  suit: 'D', meaning: 'การแลกเปลี่ยน การซื้อขาย การจัดการเงิน' },
+      { id: '3D',  rank: '3',  suit: 'D', meaning: 'รายได้จากความสามารถ การทำธุรกิจร่วมกัน' },
+      { id: '4D',  rank: '4',  suit: 'D', meaning: 'การเก็บออม ความมั่นคงทางการเงิน' },
+      { id: '5D',  rank: '5',  suit: 'D', meaning: 'ปัญหาการเงิน รายจ่าย การขาดแคลน' },
+      { id: '6D',  rank: '6',  suit: 'D', meaning: 'การให้และรับ การช่วยเหลือทางการเงิน' },
+      { id: '7D',  rank: '7',  suit: 'D', meaning: 'การรอผลตอบแทน การลงทุน ความอดทน' },
+      { id: '8D',  rank: '8',  suit: 'D', meaning: 'การทำงานเพื่อรายได้ การพัฒนาทักษะ' },
+      { id: '9D',  rank: '9',  suit: 'D', meaning: 'ความมั่งคั่ง ความสำเร็จทางการเงิน ความเป็นอิสระ' },
+      { id: '10D', rank: '10', suit: 'D', meaning: 'เงินก้อนใหญ่ ทรัพย์สิน มรดก ความสำเร็จทางธุรกิจ' },
+      { id: 'JD',  rank: 'J',  suit: 'D', meaning: 'ข่าวการเงิน เอกสาร บุคคลที่นำโอกาสมาให้' },
+      { id: 'QD',  rank: 'Q',  suit: 'D', meaning: 'ผู้หญิงมีฐานะ มีความสามารถในการบริหารทรัพย์สิน' },
+      { id: 'KD',  rank: 'K',  suit: 'D', meaning: 'นักธุรกิจ ผู้ชายมั่งคั่ง ผู้มีอำนาจทางการเงิน' }
+    ];
+
+    const CARD_MAP = Object.fromEntries(CARDS_DATA.map(c => [c.id, c]));
+
+    const COMBOS_DATA = [
+      { cards: ['AH', '2H'],  meaning: 'การเริ่มต้นความรักที่มีโอกาสพัฒนาเป็นความสัมพันธ์' },
+      { cards: ['6H', '8H'],  meaning: 'มีโอกาสกลับมาพบหรือพูดคุยกับคนจากอดีต' },
+      { cards: ['5H', '7H'],  meaning: 'ความผิดหวังจากความคาดหวังที่ไม่ตรงกับความเป็นจริง' },
+      { cards: ['AS', '10S'], meaning: 'การปิดฉากครั้งสำคัญ' },
+      { cards: ['7S', 'JS'],  meaning: 'ระวังข่าวสารที่ไม่ครบถ้วนหรือบุคคลที่ไม่เปิดเผยเจตนา' },
+      { cards: ['6S', '4S'],  meaning: 'การถอยออกจากปัญหาเพื่อพักฟื้นและตั้งหลัก' },
+      { cards: ['AC', '3C'],  meaning: 'เริ่มต้นงานใหม่ที่มีโอกาสเติบโต' },
+      { cards: ['2C', '6C'],  meaning: 'ความสำเร็จจากการร่วมมือ' },
+      { cards: ['8C', '10C'], meaning: 'งานจำนวนมาก การติดต่อเร่งด่วน และความรับผิดชอบสูง' },
+      { cards: ['AD', '10D'], meaning: 'โอกาสทางการเงินหรือทรัพย์สินก้อนใหญ่' },
+      { cards: ['4D', '9D'],  meaning: 'การสะสมทรัพย์สินและความมั่นคง' },
+      { cards: ['5D', '7D'],  meaning: 'การเงินติดขัด ต้องรอผลตอบแทนหรือจัดการรายจ่าย' }
+    ];
+
+    /* =========================================================================
+       2. สถานะของแอป (State) & LocalStorage
+       ========================================================================= */
+    const STORAGE_KEY = 'cartomancy52_state_v1';
+
+    let state = {
+      mastered: [],      // array ของ card id เช่น ['AH', '2S']
+      quizScore: 0,
+      quizStreak: 0,
+      subScore: 0,
+      soundEnabled: true
+    };
+
+    // สถานะชั่วคราวของแต่ละโหมด
+    let currentTab = 'quiz';
+    let quizDirection = 'card-to-meaning'; // 'card-to-meaning' | 'meaning-to-card'
+    let quizFilter = 'ALL';
+    let currentQuizCard = null;
+    let quizAnswered = false;
+    let revSelectedSuit = null;
+    let revSelectedRank = null;
+
+    let flashFilter = 'ALL';
+    let flashQueue = [];
+    let isFlashFlipped = false;
+
+    let currentSubMode = 'suits'; // 'suits' | 'ranks' | 'combos'
+    let subAnswered = false;
+    let currentSubCorrect = '';
+
+    let modalCardId = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state.mastered = Array.isArray(parsed.mastered) ? parsed.mastered : [];
+          state.quizScore = Number(parsed.quizScore) || 0;
+          state.quizStreak = Number(parsed.quizStreak) || 0;
+          state.subScore = Number(parsed.subScore) || 0;
+          state.soundEnabled = parsed.soundEnabled !== false;
+        }
+      } catch (e) {
+        console.warn('ไม่สามารถโหลดข้อมูลจาก localStorage ได้', e);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('ไม่สามารถบันทึกข้อมูลลง localStorage ได้', e);
+      }
+    }
+
+    function markMastered(cardId, isMastered = true) {
+      const idx = state.mastered.indexOf(cardId);
+      if (isMastered && idx === -1) {
+        state.mastered.push(cardId);
+      } else if (!isMastered && idx !== -1) {
+        state.mastered.splice(idx, 1);
+      }
+      saveState();
+      updateMasteryUI();
+    }
+
+    /* =========================================================================
+       3. เสียงเอฟเฟกต์แบบเบาด้วย Web Audio API (ไม่ต้องพึ่งไฟล์ภายนอก)
+       ========================================================================= */
+    let audioCtx = null;
+
+    function playTone(type) {
+      if (!state.soundEnabled) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        const now = audioCtx.currentTime;
+        if (type === 'correct') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(523.25, now); // C5
+          osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.12); // G5
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+          osc.start(now);
+          osc.stop(now + 0.28);
+        } else if (type === 'wrong') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(220, now);
+          osc.frequency.exponentialRampToValueAtTime(160, now + 0.18);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.start(now);
+          osc.stop(now + 0.22);
+        } else if (type === 'flip') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(380, now);
+          osc.frequency.exponentialRampToValueAtTime(480, now + 0.06);
+          gain.gain.setValueAtTime(0.06, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+          osc.start(now);
+          osc.stop(now + 0.08);
+        }
+      } catch (e) {
+        // ข้ามหากเบราว์เซอร์ไม่รองรับ
+      }
+    }
+
+    function toggleSound() {
+      state.soundEnabled = !state.soundEnabled;
+      saveState();
+      updateSoundButtons();
+    }
+
+    function updateSoundButtons() {
+      const icon = state.soundEnabled ? '🔊' : '🔇';
+      document.getElementById('soundToggleMobile').textContent = icon;
+      document.getElementById('soundToggleDesktop').textContent = icon;
+    }
+
+    /* =========================================================================
+       4. ฟังก์ชันช่วยสร้างภาพไพ่ป๊อก (Reusable Playing Card Renderer)
+       ========================================================================= */
+    function renderCardHTML(card, size = 'lg') {
+      const suit = SUITS[card.suit];
+      const sizeClasses = size === 'sm'
+        ? 'w-28 h-40 rounded-xl p-2.5'
+        : size === 'md'
+          ? 'w-36 h-52 rounded-2xl p-3'
+          : 'w-44 h-64 sm:w-48 sm:h-72 rounded-2xl p-3.5';
+
+      const cornerText = size === 'sm' ? 'text-base' : 'text-xl';
+      const centerSymbol = size === 'sm' ? 'text-4xl' : size === 'md' ? 'text-5xl' : 'text-6xl';
+      const labelText = size === 'sm' ? 'text-[10px]' : 'text-xs';
+
+      return `
+        <div class="playing-card ${suit.colorClass} ${sizeClasses} flex flex-col justify-between select-none">
+          <div class="flex flex-col items-center self-start leading-none">
+            <span class="font-serif font-bold ${cornerText}">${card.rank}</span>
+            <span class="${cornerText}">${suit.symbol}</span>
+          </div>
+          <div class="flex flex-col items-center justify-center my-auto">
+            <span class="${centerSymbol} leading-none drop-shadow-sm">${suit.symbol}</span>
+            <span class="${labelText} font-semibold mt-1 opacity-75">${suit.th}</span>
+          </div>
+          <div class="flex flex-col items-center self-end leading-none rotate-180">
+            <span class="font-serif font-bold ${cornerText}">${card.rank}</span>
+            <span class="${cornerText}">${suit.symbol}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    /* =========================================================================
+       5. การนำทาง (Tabs) & Mastery UI
+       ========================================================================= */
+    function updateMasteryUI() {
+      const count = state.mastered.length;
+      const pct = Math.round((count / 52) * 100);
+      document.getElementById('masteryText').textContent = `${count} / 52 ใบ (${pct}%)`;
+      document.getElementById('masteryBar').style.width = `${pct}%`;
+
+      document.getElementById('quizScore').textContent = state.quizScore;
+      document.getElementById('quizStreak').textContent = `${state.quizStreak} 🔥`;
+      document.getElementById('subScore').textContent = state.subScore;
+
+      // อัปเดตตารางคลังไพ่หากกำลังเปิดอยู่
+      if (currentTab === 'library') {
+        renderMatrixTable();
+      }
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      const views = ['quiz', 'flashcard', 'matrix-combo', 'library'];
+      views.forEach(v => {
+        document.getElementById(`view-${v}`).classList.toggle('hidden', v !== tab);
+        const btn = document.getElementById(`tab-${v}`);
+        if (v === tab) {
+          btn.className = 'tab-btn px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 border bg-gradient-to-r from-emerald-900/90 to-velvet-800 border-gold-500/70 text-gold-300 shadow-lg';
+        } else {
+          btn.className = 'tab-btn px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium transition flex items-center justify-center gap-1.5 border bg-velvet-900/60 border-gold-500/15 text-slate-300 hover:bg-velvet-800 hover:text-white';
+        }
+      });
+
+      if (tab === 'library') {
+        renderSuitSummary();
+        renderMatrixTable();
+      } else if (tab === 'flashcard' && flashQueue.length === 0) {
+        resetFlashDeck();
+      }
+    }
+
+    /* =========================================================================
+       6. TAB 1: โหมดทายไพ่ 52 ใบ (QUIZ CHALLENGE & REVERSE QUIZ)
+       ========================================================================= */
+    function setQuizDirection(dir) {
+      quizDirection = dir;
+      const btnNormal = document.getElementById('dir-card-to-meaning');
+      const btnReverse = document.getElementById('dir-meaning-to-card');
+
+      if (dir === 'card-to-meaning') {
+        btnNormal.className = 'px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition flex items-center justify-center gap-1.5 bg-gold-500/20 border-gold-400 text-gold-300 shadow';
+        btnReverse.className = 'px-3 py-2 rounded-xl text-xs sm:text-sm font-medium border transition flex items-center justify-center gap-1.5 bg-velvet-950/60 border-slate-700 text-slate-300 hover:border-gold-500/40';
+        document.getElementById('quizCardToMeaningPanel').classList.remove('hidden');
+        document.getElementById('quizMeaningToCardPanel').classList.add('hidden');
+      } else {
+        btnReverse.className = 'px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition flex items-center justify-center gap-1.5 bg-gold-500/20 border-gold-400 text-gold-300 shadow';
+        btnNormal.className = 'px-3 py-2 rounded-xl text-xs sm:text-sm font-medium border transition flex items-center justify-center gap-1.5 bg-velvet-950/60 border-slate-700 text-slate-300 hover:border-gold-500/40';
+        document.getElementById('quizCardToMeaningPanel').classList.add('hidden');
+        document.getElementById('quizMeaningToCardPanel').classList.remove('hidden');
+      }
+      nextQuizQuestion();
+    }
+
+    function setQuizFilter(filter) {
+      quizFilter = filter;
+      document.querySelectorAll('.q-filter-btn').forEach(btn => {
+        const active = btn.dataset.qfilter === filter;
+        btn.className = active
+          ? 'q-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold border transition bg-gold-500/20 border-gold-400 text-gold-300'
+          : 'q-filter-btn px-3 py-1.5 rounded-xl text-xs font-medium border transition bg-velvet-950/60 border-slate-700 text-slate-300 hover:border-gold-500/40';
+      });
+      nextQuizQuestion();
+    }
+
+    function nextQuizQuestion() {
+      quizAnswered = false;
+      const pool = quizFilter === 'ALL'
+        ? CARDS_DATA
+        : CARDS_DATA.filter(c => c.suit === quizFilter);
+
+      // สุ่มไพ่ (พยายามไม่ให้ซ้ำกับใบเดิมติดกัน)
+      let nextCard = pool[Math.floor(Math.random() * pool.length)];
+      if (pool.length > 1 && currentQuizCard && nextCard.id === currentQuizCard.id) {
+        nextCard = pool[(pool.indexOf(nextCard) + 1) % pool.length];
+      }
+      currentQuizCard = nextCard;
+
+      if (quizDirection === 'meaning-to-card') {
+        setupReverseQuizQuestion();
+        return;
+      }
+
+      // แสดงไพ่
+      document.getElementById('quizCardSlot').innerHTML = renderCardHTML(currentQuizCard, 'lg');
+
+      // แสดงป้ายจำได้แล้วหรือยัง
+      const isMastered = state.mastered.includes(currentQuizCard.id);
+      document.getElementById('quizMasteredBadge').classList.toggle('hidden', !isMastered);
+
+      // ซ่อนคำใบ้และผลลัพธ์
+      document.getElementById('matrixHintBox').classList.add('hidden');
+      document.getElementById('quizFeedback').classList.add('hidden');
+
+      // เตรียมข้อมูลคำใบ้ Matrix
+      const suit = SUITS[currentQuizCard.suit];
+      document.getElementById('hintAxisX').textContent =
+        `${suit.symbol} ${suit.th} (${suit.element}) — เรื่องหลัก: ${suit.topic} (${suit.meaning})`;
+      document.getElementById('hintAxisY').textContent =
+        `เลข ${currentQuizCard.rank} — แก่นความหมาย: ${RANK_MAP[currentQuizCard.rank]}`;
+
+      // สร้างตัวเลือก 4 ข้อ (สุ่มจาก pool เดียวกันก่อนเพื่อให้ท้าทาย)
+      const distractors = shuffleArray(pool.filter(c => c.id !== currentQuizCard.id)).slice(0, 3);
+      const options = shuffleArray([currentQuizCard, ...distractors]);
+
+      const optionsContainer = document.getElementById('quizOptions');
+      optionsContainer.innerHTML = '';
+
+      options.forEach((opt, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'quiz-opt-btn w-full text-left p-4 rounded-2xl bg-velvet-950/75 hover:bg-velvet-800 border border-gold-500/20 hover:border-gold-400/60 text-sm sm:text-base text-slate-100 transition flex items-start gap-3';
+        btn.dataset.cardId = opt.id;
+        btn.innerHTML = `
+          <span class="w-6 h-6 rounded-lg bg-velvet-800 border border-gold-500/30 text-gold-400 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+          <span class="leading-relaxed">${opt.meaning}</span>
+        `;
+        btn.onclick = () => selectQuizOption(btn, opt.id === currentQuizCard.id);
+        optionsContainer.appendChild(btn);
+      });
+    }
+
+    function toggleMatrixHint() {
+      const box = document.getElementById('matrixHintBox');
+      box.classList.toggle('hidden');
+    }
+
+    function selectQuizOption(clickedBtn, isCorrect) {
+      if (quizAnswered) return;
+      quizAnswered = true;
+
+      const allBtns = document.querySelectorAll('.quiz-opt-btn');
+      allBtns.forEach(btn => {
+        btn.disabled = true;
+        if (btn.dataset.cardId === currentQuizCard.id) {
+          btn.className = 'quiz-opt-btn w-full text-left p-4 rounded-2xl bg-emerald-900/70 border-2 border-emerald-400 text-sm sm:text-base text-white flex items-start gap-3 shadow-lg';
+        } else if (btn === clickedBtn && !isCorrect) {
+          btn.className = 'quiz-opt-btn w-full text-left p-4 rounded-2xl bg-red-950/80 border-2 border-red-500 text-sm sm:text-base text-red-200 flex items-start gap-3 animate-shake';
+        } else {
+          btn.classList.add('opacity-45');
+        }
+      });
+
+      const fb = document.getElementById('quizFeedback');
+      const fbText = document.getElementById('quizFeedbackText');
+      fb.classList.remove('hidden');
+
+      if (isCorrect) {
+        playTone('correct');
+        state.quizScore += 10;
+        state.quizStreak += 1;
+        markMastered(currentQuizCard.id, true);
+        document.getElementById('quizMasteredBadge').classList.remove('hidden');
+
+        fb.className = 'mt-5 p-4 rounded-2xl border bg-emerald-950/60 border-emerald-500/40 text-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-pop';
+        fbText.innerHTML = `✅ <strong>ถูกต้อง!</strong> บันทึกไพ่ ${currentQuizCard.rank}${SUITS[currentQuizCard.suit].symbol} เข้าสู่คลังที่จำได้แล้ว (+10 คะแนน)`;
+      } else {
+        playTone('wrong');
+        state.quizStreak = 0;
+        saveState();
+        updateMasteryUI();
+
+        fb.className = 'mt-5 p-4 rounded-2xl border bg-red-950/60 border-red-500/40 text-red-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-pop';
+        fbText.innerHTML = `❌ <strong>ยังไม่ถูก</strong> — ลองสังเกตแกน X (${SUITS[currentQuizCard.suit].topic}) + แกน Y (${RANK_MAP[currentQuizCard.rank]})`;
+      }
+    }
+
+    /* -------------------------------------------------------------------------
+       6B. ตรรกะโหมด Reverse Quiz (ความหมาย -> ทายเลข & ทายดอก)
+       ------------------------------------------------------------------------- */
+    function setupReverseQuizQuestion() {
+      revSelectedSuit = quizFilter !== 'ALL' ? quizFilter : null;
+      revSelectedRank = null;
+
+      document.getElementById('revMeaningPrompt').textContent = `"${currentQuizCard.meaning}"`;
+      document.getElementById('revFeedback').classList.add('hidden');
+      document.getElementById('revSubmitBtn').classList.remove('hidden');
+
+      renderReverseSelectors();
+      updateReversePreview();
+    }
+
+    function renderReverseSelectors() {
+      const suitGrid = document.getElementById('revSuitGrid');
+      suitGrid.innerHTML = Object.values(SUITS).map(s => {
+        const isSelected = revSelectedSuit === s.id;
+        const symbolColor = (s.id === 'H' || s.id === 'D') ? 'text-red-500' : 'text-slate-100';
+        return `
+          <button type="button" onclick="selectReverseSuit('${s.id}')" ${quizAnswered ? 'disabled' : ''} class="p-3 rounded-xl border text-center transition flex flex-col items-center justify-center gap-1 ${
+            isSelected
+              ? 'bg-emerald-900/70 border-2 border-gold-400 shadow-md scale-[1.02]'
+              : 'bg-velvet-950/80 border-slate-700 hover:border-gold-500/40'
+          }">
+            <span class="text-2xl leading-none ${symbolColor}">${s.symbol}</span>
+            <span class="text-xs font-semibold text-white">${s.th}</span>
+            <span class="text-[10px] text-slate-400">${s.topic}</span>
+          </button>
+        `;
+      }).join('');
+
+      const rankGrid = document.getElementById('revRankGrid');
+      rankGrid.innerHTML = RANKS.map(r => {
+        const isSelected = revSelectedRank === r.id;
+        return `
+          <button type="button" onclick="selectReverseRank('${r.id}')" ${quizAnswered ? 'disabled' : ''} class="py-2.5 px-2 rounded-xl border font-serif font-bold text-sm sm:text-base transition ${
+            isSelected
+              ? 'bg-amber-500/25 border-2 border-gold-400 text-gold-300 shadow-md scale-105'
+              : 'bg-velvet-950/80 border-slate-700 text-slate-200 hover:border-gold-500/40'
+          }">
+            ${r.id}
+          </button>
+        `;
+      }).join('');
+
+      document.getElementById('revSelectedSuitLabel').textContent = revSelectedSuit
+        ? `${SUITS[revSelectedSuit].symbol} ${SUITS[revSelectedSuit].th}`
+        : 'ยังไม่เลือก';
+      document.getElementById('revSelectedRankLabel').textContent = revSelectedRank
+        ? `เลข ${revSelectedRank}`
+        : 'ยังไม่เลือก';
+    }
+
+    function selectReverseSuit(suitId) {
+      if (quizAnswered) return;
+      revSelectedSuit = suitId;
+      playTone('flip');
+      renderReverseSelectors();
+      updateReversePreview();
+    }
+
+    function selectReverseRank(rankId) {
+      if (quizAnswered) return;
+      revSelectedRank = rankId;
+      playTone('flip');
+      renderReverseSelectors();
+      updateReversePreview();
+    }
+
+    function updateReversePreview() {
+      const slot = document.getElementById('revCardPreviewSlot');
+      const submitBtn = document.getElementById('revSubmitBtn');
+
+      if (revSelectedSuit && revSelectedRank) {
+        const previewCard = CARD_MAP[`${revSelectedRank}${revSelectedSuit}`];
+        slot.innerHTML = renderCardHTML(previewCard, 'sm');
+        submitBtn.disabled = false;
+      } else {
+        const displayRank = revSelectedRank || '?';
+        const displaySuit = revSelectedSuit ? SUITS[revSelectedSuit].symbol : '?';
+        const textColor = (revSelectedSuit === 'H' || revSelectedSuit === 'D') ? 'text-red-500' : 'text-slate-400';
+        slot.innerHTML = `
+          <div class="w-28 h-40 rounded-xl border-2 border-dashed border-gold-500/35 bg-velvet-900/60 flex flex-col items-center justify-center p-2 text-center">
+            <span class="font-serif text-3xl font-bold ${textColor}">${displayRank}${displaySuit}</span>
+            <span class="text-[10px] text-slate-400 mt-2">เลือกดอกและเลขให้ครบ</span>
+          </div>
+        `;
+        submitBtn.disabled = true;
+      }
+    }
+
+    function submitReverseQuiz() {
+      if (quizAnswered || !revSelectedSuit || !revSelectedRank) return;
+      quizAnswered = true;
+      renderReverseSelectors();
+      document.getElementById('revSubmitBtn').classList.add('hidden');
+
+      const isSuitCorrect = revSelectedSuit === currentQuizCard.suit;
+      const isRankCorrect = revSelectedRank === currentQuizCard.rank;
+      const isFullCorrect = isSuitCorrect && isRankCorrect;
+
+      const suit = SUITS[currentQuizCard.suit];
+      const fb = document.getElementById('revFeedback');
+      const fbTitle = document.getElementById('revFeedbackTitle');
+      const fbDetail = document.getElementById('revFeedbackDetail');
+
+      document.getElementById('revRevealCardSlot').innerHTML = renderCardHTML(currentQuizCard, 'md');
+      document.getElementById('revMatrixX').innerHTML = `<strong class="text-emerald-400">แกน X (${suit.symbol} ${suit.th} - ${suit.element}):</strong> ${suit.meaning}`;
+      document.getElementById('revMatrixY').innerHTML = `<strong class="text-amber-300">แกน Y (เลข ${currentQuizCard.rank}):</strong> ${RANK_MAP[currentQuizCard.rank]}`;
+
+      fb.classList.remove('hidden');
+
+      if (isFullCorrect) {
+        playTone('correct');
+        state.quizScore += 15;
+        state.quizStreak += 1;
+        markMastered(currentQuizCard.id, true);
+
+        fb.className = 'p-5 rounded-2xl border bg-emerald-950/60 border-emerald-500/45 space-y-4 animate-pop';
+        fbTitle.className = 'text-base sm:text-lg font-bold text-emerald-300';
+        fbTitle.textContent = `🎉 ถูกต้องสมบูรณ์! ไพ่ ${currentQuizCard.rank}${suit.symbol} (${suit.th}) (+15 คะแนน)`;
+        fbDetail.textContent = 'คุณเชื่อมโยงทั้งดอกไพ่และลำดับตัวเลขได้อย่างแม่นยำ บันทึกเข้าคลังที่จำได้แล้ว!';
+      } else {
+        playTone('wrong');
+        state.quizStreak = 0;
+        saveState();
+        updateMasteryUI();
+
+        const partialNote = isSuitCorrect
+          ? 'คุณทาย "ดอกไพ่" ถูกแล้ว แต่ตัวเลขยังไม่ตรง'
+          : isRankCorrect
+            ? 'คุณทาย "ตัวเลข" ถูกแล้ว แต่ดอกไพ่ยังไม่ตรง'
+            : 'ทั้งดอกไพ่และตัวเลขยังไม่ตรง';
+
+        fb.className = 'p-5 rounded-2xl border bg-red-950/60 border-red-500/45 space-y-4 animate-pop';
+        fbTitle.className = 'text-base sm:text-lg font-bold text-red-300';
+        fbTitle.textContent = `❌ ยังไม่ถูก — คำตอบคือไพ่ ${currentQuizCard.rank}${suit.symbol} (${suit.th})`;
+        fbDetail.textContent = `${partialNote} ลองดูวิธีแยกแกน X และแกน Y ด้านล่างนี้:`;
+      }
+    }
+
+    /* =========================================================================
+       7. TAB 2: โหมดการ์ดทบทวน 3D (FLASHCARD 3D)
+       ========================================================================= */
+    function setFlashFilter(filter) {
+      flashFilter = filter;
+      document.querySelectorAll('.f-filter-btn').forEach(btn => {
+        const active = btn.dataset.ffilter === filter;
+        btn.className = active
+          ? 'f-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold border transition bg-gold-500/20 border-gold-400 text-gold-300'
+          : 'f-filter-btn px-3 py-1.5 rounded-xl text-xs font-medium border transition bg-velvet-950/60 border-slate-700 text-slate-300 hover:border-gold-500/40';
+      });
+      resetFlashDeck();
+    }
+
+    function resetFlashDeck() {
+      const pool = flashFilter === 'ALL'
+        ? CARDS_DATA
+        : CARDS_DATA.filter(c => c.suit === flashFilter);
+      flashQueue = shuffleArray(pool);
+      renderCurrentFlashcard();
+    }
+
+    function shuffleFlashDeck() {
+      if (flashQueue.length > 1) {
+        flashQueue = shuffleArray(flashQueue);
+        renderCurrentFlashcard();
+      }
+    }
+
+    function renderCurrentFlashcard() {
+      isFlashFlipped = false;
+      document.getElementById('flashcardInner').classList.remove('is-flipped');
+
+      const container = document.getElementById('flashcardContainer');
+      const completeBox = document.getElementById('flashCompleteBox');
+      const actionBtns = document.getElementById('flashActionBtns');
+
+      document.getElementById('flashQueueInfo').textContent = `เหลือในคิว: ${flashQueue.length} ใบ`;
+
+      if (flashQueue.length === 0) {
+        container.classList.add('hidden');
+        actionBtns.classList.add('hidden');
+        completeBox.classList.remove('hidden');
+        return;
+      }
+
+      container.classList.remove('hidden');
+      actionBtns.classList.remove('hidden');
+      completeBox.classList.add('hidden');
+
+      const card = flashQueue[0];
+      const suit = SUITS[card.suit];
+
+      // อัปเดตด้านหน้าไพ่
+      const frontEl = container.querySelector('.flip-card-front');
+      frontEl.classList.remove('playing-card-red', 'playing-card-black');
+      frontEl.classList.add(suit.colorClass);
+
+      document.getElementById('fcFrontTop').innerHTML = `
+        <div class="flex flex-col items-center leading-none">
+          <span class="font-serif font-bold text-3xl">${card.rank}</span>
+          <span class="text-3xl">${suit.symbol}</span>
+        </div>
+        ${state.mastered.includes(card.id)
+          ? '<span class="text-xs px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-semibold border border-emerald-300">✅ จำได้แล้ว</span>'
+          : '<span class="text-xs px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 font-medium border border-amber-300">กำลังฝึก</span>'}
+      `;
+
+      document.getElementById('fcFrontCenter').innerHTML = `
+        <span class="text-8xl leading-none drop-shadow-sm">${suit.symbol}</span>
+        <span class="text-sm font-semibold mt-2 opacity-75">${suit.th} (${suit.en})</span>
+      `;
+
+      document.getElementById('fcFrontBottom').innerHTML = `
+        <div class="flex flex-col items-center leading-none">
+          <span class="font-serif font-bold text-3xl">${card.rank}</span>
+          <span class="text-3xl">${suit.symbol}</span>
+        </div>
+      `;
+
+      // อัปเดตด้านหลังไพ่
+      document.getElementById('fcBackTitle').textContent = `ไพ่ ${card.rank}${suit.symbol} (${suit.th})`;
+      document.getElementById('fcBackElement').textContent = `${suit.element} • ${suit.topic}`;
+      document.getElementById('fcBackMeaning').textContent = card.meaning;
+      document.getElementById('fcBackMatrixX').innerHTML = `<strong class="text-emerald-400">แกน X (${suit.symbol}):</strong> ${suit.meaning}`;
+      document.getElementById('fcBackMatrixY').innerHTML = `<strong class="text-amber-300">แกน Y (${card.rank}):</strong> ${RANK_MAP[card.rank]}`;
+    }
+
+    function flipFlashcard() {
+      if (flashQueue.length === 0) return;
+      isFlashFlipped = !isFlashFlipped;
+      document.getElementById('flashcardInner').classList.toggle('is-flipped', isFlashFlipped);
+      playTone('flip');
+    }
+
+    function handleFlashAction(remembered) {
+      if (flashQueue.length === 0) return;
+      const current = flashQueue.shift();
+
+      if (remembered) {
+        playTone('correct');
+        markMastered(current.id, true);
+      } else {
+        playTone('flip');
+        // นำกลับไปต่อคิว (แทรกไว้ตำแหน่งที่ 2 หรือท้ายคิว เพื่อให้กลับมาทวนซ้ำ)
+        const insertIdx = Math.min(2, flashQueue.length);
+        flashQueue.splice(insertIdx, 0, current);
+      }
+      renderCurrentFlashcard();
+    }
+
+    /* =========================================================================
+       8. TAB 3: โหมดพื้นฐาน & ผสมไพ่ (MATRIX & COMBO)
+       ========================================================================= */
+    function setSubMode(mode) {
+      currentSubMode = mode;
+      ['suits', 'ranks', 'combos'].forEach(m => {
+        const btn = document.getElementById(`sub-${m}`);
+        btn.className = m === mode
+          ? 'sub-mode-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition bg-gold-500/20 border-gold-400 text-gold-300'
+          : 'sub-mode-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium border transition bg-velvet-950/60 border-slate-700 text-slate-300 hover:border-gold-500/40';
+      });
+      nextSubQuestion();
+    }
+
+    function nextSubQuestion() {
+      subAnswered = false;
+      document.getElementById('subFeedback').classList.add('hidden');
+      const visualArea = document.getElementById('subVisualArea');
+      const qText = document.getElementById('subQuestionText');
+      const optArea = document.getElementById('subOptions');
+      optArea.innerHTML = '';
+
+      if (currentSubMode === 'suits') {
+        const suitList = Object.values(SUITS);
+        const target = suitList[Math.floor(Math.random() * suitList.length)];
+        const askType = Math.random() < 0.5 ? 'element' : 'meaning';
+
+        visualArea.innerHTML = `
+          <div class="w-28 h-28 rounded-3xl bg-white flex flex-col items-center justify-center shadow-xl border-2 border-gold-400 ${target.colorClass}">
+            <span class="text-5xl leading-none">${target.symbol}</span>
+            <span class="text-xs font-bold mt-1">${target.th}</span>
+          </div>
+        `;
+
+        if (askType === 'element') {
+          qText.textContent = `ดอกไพ่ ${target.symbol} (${target.en}) ตรงกับธาตุและเรื่องหลักใด?`;
+          currentSubCorrect = `${target.element} — เรื่องหลัก: ${target.topic}`;
+          const options = shuffleArray(suitList).map(s => `${s.element} — เรื่องหลัก: ${s.topic}`);
+          renderSubOptions(options);
+        } else {
+          qText.textContent = `ความหมายหลักของดอกไพ่ ${target.symbol} (${target.th}) คือข้อใด?`;
+          currentSubCorrect = target.meaning;
+          const options = shuffleArray(suitList).map(s => s.meaning);
+          renderSubOptions(options);
+        }
+      } else if (currentSubMode === 'ranks') {
+        const target = RANKS[Math.floor(Math.random() * RANKS.length)];
+        visualArea.innerHTML = `
+          <div class="w-28 h-32 rounded-2xl bg-gradient-to-br from-velvet-800 to-velvet-950 border-2 border-gold-400 flex flex-col items-center justify-center shadow-xl">
+            <span class="text-xs text-gold-400 uppercase tracking-wider">แกน Y</span>
+            <span class="font-serif text-5xl font-bold text-white mt-1">${target.id}</span>
+          </div>
+        `;
+        qText.textContent = `แก่นความหมายของไพ่ลำดับ "${target.id}" คือข้อใด?`;
+        currentSubCorrect = target.core;
+
+        const distractors = shuffleArray(RANKS.filter(r => r.id !== target.id)).slice(0, 3).map(r => r.core);
+        renderSubOptions(shuffleArray([target.core, ...distractors]));
+      } else {
+        // โหมด Combo 12 คู่
+        const target = COMBOS_DATA[Math.floor(Math.random() * COMBOS_DATA.length)];
+        const c1 = CARD_MAP[target.cards[0]];
+        const c2 = CARD_MAP[target.cards[1]];
+
+        visualArea.innerHTML = `
+          <div class="flex items-center justify-center gap-3 sm:gap-5">
+            ${renderCardHTML(c1, 'sm')}
+            <span class="text-2xl font-bold text-gold-400">+</span>
+            ${renderCardHTML(c2, 'sm')}
+          </div>
+        `;
+        qText.textContent = `เมื่อไพ่ ${c1.rank}${SUITS[c1.suit].symbol} + ${c2.rank}${SUITS[c2.suit].symbol} ปรากฏคู่กัน มีความหมายว่าอย่างไร?`;
+        currentSubCorrect = target.meaning;
+
+        const distractors = shuffleArray(COMBOS_DATA.filter(cb => cb.meaning !== target.meaning))
+          .slice(0, 3)
+          .map(cb => cb.meaning);
+        renderSubOptions(shuffleArray([target.meaning, ...distractors]));
+      }
+    }
+
+    function renderSubOptions(options) {
+      const optArea = document.getElementById('subOptions');
+      options.forEach((text, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'sub-opt-btn text-left p-4 rounded-2xl bg-velvet-950/75 hover:bg-velvet-800 border border-gold-500/20 hover:border-gold-400/60 text-sm text-slate-100 transition flex items-start gap-2.5';
+        btn.dataset.val = text;
+        btn.innerHTML = `
+          <span class="w-6 h-6 rounded-lg bg-velvet-800 border border-gold-500/30 text-gold-400 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">${i + 1}</span>
+          <span class="leading-relaxed">${text}</span>
+        `;
+        btn.onclick = () => selectSubOption(btn, text === currentSubCorrect);
+        optArea.appendChild(btn);
+      });
+    }
+
+    function selectSubOption(clickedBtn, isCorrect) {
+      if (subAnswered) return;
+      subAnswered = true;
+
+      document.querySelectorAll('.sub-opt-btn').forEach(btn => {
+        btn.disabled = true;
+        if (btn.dataset.val === currentSubCorrect) {
+          btn.className = 'sub-opt-btn text-left p-4 rounded-2xl bg-emerald-900/70 border-2 border-emerald-400 text-sm text-white flex items-start gap-2.5 shadow-lg';
+        } else if (btn === clickedBtn && !isCorrect) {
+          btn.className = 'sub-opt-btn text-left p-4 rounded-2xl bg-red-950/80 border-2 border-red-500 text-sm text-red-200 flex items-start gap-2.5 animate-shake';
+        } else {
+          btn.classList.add('opacity-45');
+        }
+      });
+
+      const fb = document.getElementById('subFeedback');
+      const fbText = document.getElementById('subFeedbackText');
+      fb.classList.remove('hidden');
+
+      if (isCorrect) {
+        playTone('correct');
+        state.subScore += 10;
+        saveState();
+        updateMasteryUI();
+        fb.className = 'mt-5 p-4 rounded-2xl border bg-emerald-950/60 border-emerald-500/40 text-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-pop';
+        fbText.innerHTML = '✅ <strong>ยอดเยี่ยม!</strong> คุณเชื่อมโยงความหมายได้อย่างแม่นยำ (+10 คะแนน)';
+      } else {
+        playTone('wrong');
+        fb.className = 'mt-5 p-4 rounded-2xl border bg-red-950/60 border-red-500/40 text-red-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-pop';
+        fbText.innerHTML = `❌ <strong>คำตอบที่ถูกต้องคือ:</strong> ${currentSubCorrect}`;
+      }
+    }
+
+    /* =========================================================================
+       9. TAB 4: คลังไพ่ MATRIX (ตารางทบทวน & Modal)
+       ========================================================================= */
+    function renderSuitSummary() {
+      const grid = document.getElementById('suitSummaryGrid');
+      grid.innerHTML = Object.values(SUITS).map(s => `
+        <div class="p-4 rounded-2xl bg-velvet-950/80 border border-gold-500/20 flex flex-col justify-between space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="w-9 h-9 rounded-xl bg-white flex items-center justify-center text-2xl shadow ${s.colorClass}">${s.symbol}</span>
+              <div>
+                <h3 class="font-bold text-white text-sm">${s.th} (${s.en})</h3>
+                <span class="text-xs text-gold-400">${s.element} • ${s.topic}</span>
+              </div>
+            </div>
+          </div>
+          <p class="text-xs text-slate-300 leading-relaxed">${s.meaning}</p>
+          <div class="pt-2 border-t border-slate-800 space-y-1 text-xs">
+            <p class="text-emerald-300"><strong>จุดแข็ง:</strong> ${s.strength}</p>
+            <p class="text-amber-300"><strong>ควรระวัง:</strong> ${s.caution}</p>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderMatrixTable() {
+      const tbody = document.getElementById('matrixTableBody');
+      const suitOrder = ['H', 'S', 'C', 'D'];
+
+      tbody.innerHTML = RANKS.map(r => {
+        const cells = suitOrder.map(sId => {
+          const card = CARD_MAP[`${r.id}${sId}`];
+          const suit = SUITS[sId];
+          const isMastered = state.mastered.includes(card.id);
+          const colorText = (sId === 'H' || sId === 'D') ? 'text-red-400' : 'text-slate-200';
+
+          return `
+            <td class="p-0">
+              <button onclick="openCardModal('${card.id}')" class="w-full h-full p-2.5 rounded-xl text-left transition border ${
+                isMastered
+                  ? 'bg-emerald-950/45 border-emerald-500/40 hover:border-emerald-400'
+                  : 'bg-velvet-950/70 border-slate-800 hover:border-gold-500/50 hover:bg-velvet-800/80'
+              }">
+                <div class="flex items-center justify-between mb-1">
+                  <span class="font-bold text-xs ${colorText}">${card.rank}${suit.symbol}</span>
+                  ${isMastered ? '<span class="text-[11px]" title="จำได้แล้ว">✅</span>' : ''}
+                </div>
+                <p class="text-[11px] text-slate-300 line-clamp-2 leading-snug">${card.meaning}</p>
+              </button>
+            </td>
+          `;
+        }).join('');
+
+        return `
+          <tr>
+            <td class="p-2.5 rounded-xl bg-velvet-900/90 border border-gold-500/20 align-top">
+              <div class="font-serif font-bold text-gold-400 text-sm">${r.id}</div>
+              <div class="text-[11px] text-slate-300 mt-0.5 leading-snug">${r.core}</div>
+            </td>
+            ${cells}
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function openCardModal(cardId) {
+      modalCardId = cardId;
+      const card = CARD_MAP[cardId];
+      const suit = SUITS[card.suit];
+
+      document.getElementById('modalCardVisual').innerHTML = renderCardHTML(card, 'md');
+      document.getElementById('modalCardTitle').textContent = `ไพ่ ${card.rank}${suit.symbol} — ${suit.th} (${suit.element})`;
+      document.getElementById('modalCardMeaning').textContent = card.meaning;
+      document.getElementById('modalAxisX').innerHTML = `<strong class="text-emerald-400">แกน X (${suit.symbol}):</strong> ${suit.meaning}`;
+      document.getElementById('modalAxisY').innerHTML = `<strong class="text-amber-300">แกน Y (${card.rank}):</strong> ${RANK_MAP[card.rank]}`;
+
+      updateModalMasterButton();
+      document.getElementById('cardDetailModal').classList.remove('hidden');
+    }
+
+    function updateModalMasterButton() {
+      const btn = document.getElementById('modalMasterToggleBtn');
+      const isMastered = state.mastered.includes(modalCardId);
+      if (isMastered) {
+        btn.className = 'mt-5 w-full py-2.5 rounded-xl font-semibold text-sm transition border bg-emerald-900/60 border-emerald-400 text-emerald-200 hover:bg-emerald-900';
+        btn.textContent = '✅ จำไพ่ใบนี้ได้แล้ว (คลิกเพื่อยกเลิก)';
+      } else {
+        btn.className = 'mt-5 w-full py-2.5 rounded-xl font-semibold text-sm transition border bg-gradient-to-r from-gold-500 to-amber-500 border-gold-400 text-velvet-950 hover:from-gold-400 hover:to-amber-400';
+        btn.textContent = '⭐ ทำเครื่องหมายว่าจำได้แล้ว';
+      }
+    }
+
+    function toggleModalCardMastered() {
+      if (!modalCardId) return;
+      const isMastered = state.mastered.includes(modalCardId);
+      markMastered(modalCardId, !isMastered);
+      updateModalMasterButton();
+    }
+
+    function closeCardModal(e) {
+      if (!e || e.target === document.getElementById('cardDetailModal')) {
+        document.getElementById('cardDetailModal').classList.add('hidden');
+      }
+    }
+
+    /* =========================================================================
+       10. รีเซ็ตสถิติ (Custom Modal — ไม่ใช้ alert/confirm)
+       ========================================================================= */
+    function openResetModal() {
+      document.getElementById('resetModal').classList.remove('hidden');
+    }
+
+    function closeResetModal(e) {
+      if (!e || e.target === document.getElementById('resetModal')) {
+        document.getElementById('resetModal').classList.add('hidden');
+      }
+    }
+
+    function confirmResetStats() {
+      state.mastered = [];
+      state.quizScore = 0;
+      state.quizStreak = 0;
+      state.subScore = 0;
+      saveState();
+      updateMasteryUI();
+      closeResetModal();
+
+      // รีเฟรชหน้าจอปัจจุบัน
+      if (currentTab === 'quiz') nextQuizQuestion();
+      if (currentTab === 'flashcard') resetFlashDeck();
+      if (currentTab === 'library') renderMatrixTable();
+    }
+
+    /* =========================================================================
+       11. เริ่มต้นการทำงานของแอป
+       ========================================================================= */
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      updateSoundButtons();
+      updateMasteryUI();
+      switchTab('quiz');
+      setQuizDirection('card-to-meaning');
+      setQuizFilter('ALL');
+      setFlashFilter('ALL');
+      setSubMode('suits');
+    });
+  </script>
+</body>
+</html>
